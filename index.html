@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusBoard - 网页展示与控制平台</title>
+    <style>
+      :root {
+        /* 浅色模式变量 */
+        --bg-color: #f8f9fa;
+        --text-color: #333;
+        --module-bg: white;
+        --module-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        --border-color: #ddd;
+        --hover-bg: #faf8f5;
+        --title-bg: white;
+        --title-border-left: #e1be97;
+        --title-border-right: #f9f4e9;
+        --title-color: #664401;
+        --nav-hover-bg: #faf8f5;
+        --nav-active-bg: #f0e6d2;
+        --card-bg: #f9f4e9;
+        --card-hover-border: #e1be97;
+        --card-hover-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        --note-bg: #f9f4e9;
+        --note-border: #e1be97;
+        --button-bg: #e1be97;
+        --button-hover-bg: #d4a97d;
+        --button-text: white;
+        --header-bg: white;
+      }
+
+      .dark-mode {
+        /* 深色模式变量 */
+        --bg-color: #1a1a1a;
+        --text-color: #e0e0e0;
+        --module-bg: #2d2d2d;
+        --module-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        --border-color: #444;
+        --hover-bg: #3a3a3a;
+        --title-bg: #2d2d2d;
+        --title-border-left: #8b6d4b;
+        --title-border-right: #3a3a3a;
+        --title-color: #d4b88a;
+        --nav-hover-bg: #3a3a3a;
+        --nav-active-bg: #403628;
+        --card-bg: #3a3a3a;
+        --card-hover-border: #8b6d4b;
+        --card-hover-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+        --note-bg: #3a3a3a;
+        --note-border: #8b6d4b;
+        --button-bg: #8b6d4b;
+        --button-hover-bg: #7a5f43;
+        --button-text: white;
+        --header-bg: #2d2d2d;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont,
+          sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        line-height: 1.6;
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+
+      .container {
+        display: flex;
+        margin-top: 20px;
+        padding: 0 20px;
+        min-height: calc(100vh - 20px);
+      }
+
+      /* 左侧栏：固定宽度，但在小屏时可折叠（后续可加 JS 控制） */
+      .left-column {
+        width: 220px;
+        background-color: var(--header-bg);
+        border-right: 1px solid var(--border-color);
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .right-column {
+        flex: 1;
+        padding-left: 20px;
+      }
+
+      .module {
+        margin-bottom: 24px;
+        padding: 20px;
+        background-color: var(--module-bg);
+        box-shadow: var(--module-shadow);
+        border-radius: 6px;
+      }
+
+      /* 标题模块：居中、去冗余 padding */
+      .title-module {
+        background-color: var(--title-bg);
+        border-left: 3px solid var(--title-border-left);
+        border-right: 3px solid var(--title-border-right);
+        padding: 16px 0;
+        text-align: center;
+      }
+
+      .title-module h1 {
+        font-size: clamp(1.2rem, 4vw, 1.8rem);
+        color: var(--title-color);
+        margin: 0;
+        font-weight: bold;
+      }
+
+      /* 深色模式切换按钮 */
+      .theme-toggle {
+        padding: 12px 20px;
+        text-align: center;
+        border-top: 1px solid var(--border-color);
+        margin-top: auto;
+      }
+
+      .theme-toggle-btn {
+        background-color: var(--button-bg);
+        color: var(--button-text);
+        border: none;
+        padding: 8px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.2s ease;
+      }
+
+      .theme-toggle-btn:hover {
+        background-color: var(--button-hover-bg);
+      }
+
+      /* 导航菜单 */
+      nav.nav-menu {
+        padding: 16px 0;
+        flex-grow: 1;
+      }
+
+      .nav-item {
+        display: block;
+        padding: 12px 20px;
+        font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+        color: var(--text-color);
+        text-decoration: none;
+        transition: all 0.25s ease;
+        border-radius: 4px;
+      }
+
+      .nav-item:hover,
+      .nav-item:focus {
+        color: var(--title-color);
+        background-color: var(--nav-hover-bg);
+        font-weight: 600;
+        outline: none;
+      }
+
+      .nav-item.active {
+        color: var(--title-color);
+        background-color: var(--nav-active-bg);
+        font-weight: 600;
+      }
+
+      /* 模块标题 */
+      .section-title {
+        font-size: clamp(1.3rem, 3vw, 1.6rem);
+        color: var(--text-color);
+        margin-bottom: 20px;
+        font-weight: bold;
+      }
+
+      /* 网站卡片容器 */
+      .nav-container {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .nav-card {
+        background-color: var(--card-bg);
+        border-radius: 8px;
+        padding: 16px;
+        width: 180px;
+        text-decoration: none;
+        display: block;
+        transition: all 0.3s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+
+      .nav-card:hover {
+        border: 1px solid var(--card-hover-border);
+        transform: translateY(-2px);
+        box-shadow: var(--card-hover-shadow);
+      }
+
+      .nav-card .title {
+        font-size: clamp(1rem, 2.5vw, 1.2rem);
+        color: var(--text-color);
+        margin-bottom: 6px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .nav-card .url {
+        font-size: 0.8rem;
+        color: #777;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* 通知列表 */
+      .notification-list {
+        list-style: none;
+      }
+
+      .notification-item {
+        display: block;
+        padding: 16px;
+        border-bottom: 1px solid var(--border-color);
+        text-decoration: none;
+        color: var(--text-color);
+        position: relative;
+        transition: all 0.2s ease;
+      }
+
+      .notification-item:last-child {
+        border-bottom: none;
+      }
+
+      .notification-item:hover {
+        background-color: var(--hover-bg);
+        color: var(--title-color);
+      }
+
+      .notification-item h3 {
+        font-size: clamp(1.1rem, 2.8vw, 1.3rem);
+        color: var(--text-color);
+        margin-bottom: 6px;
+        font-weight: 600;
+      }
+
+      .notification-item p.title {
+        font-size: 0.95rem;
+        color: #555;
+        margin-bottom: 8px;
+        line-height: 1.5;
+      }
+
+      .notification-item .time {
+        font-size: 0.85rem;
+        color: #888;
+        position: absolute;
+        bottom: 12px;
+        right: 16px;
+      }
+
+      /* 页面内容样式 */
+      .page-content {
+        display: none;
+      }
+
+      .page-content.active {
+        display: block;
+      }
+
+      .page-content h2 {
+        margin-bottom: 20px;
+        color: var(--text-color);
+      }
+
+      .page-content p {
+        margin-bottom: 15px;
+        line-height: 1.6;
+      }
+
+      /* 笔记功能样式 */
+      .notes-container {
+        max-width: 600px;
+      }
+
+      .note-form {
+        margin-bottom: 20px;
+      }
+
+      .note-input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        resize: vertical;
+        min-height: 80px;
+        margin-bottom: 10px;
+        background-color: var(--module-bg);
+        color: var(--text-color);
+      }
+
+      .note-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .add-note-btn, .export-notes-btn {
+        padding: 8px 16px;
+        background-color: var(--button-bg);
+        color: var(--button-text);
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.2s ease;
+      }
+
+      .add-note-btn:hover, .export-notes-btn:hover {
+        background-color: var(--button-hover-bg);
+      }
+
+      .notes-list {
+        list-style: none;
+      }
+
+      .note-item {
+        background-color: var(--note-bg);
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        border-left: 3px solid var(--note-border);
+        position: relative;
+      }
+
+      .delete-note-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: #ff6b6b;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 4px 8px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .delete-note-btn:hover {
+        background-color: #ff5252;
+      }
+
+      .note-time {
+        font-size: 0.85rem;
+        color: #777;
+        margin-top: 8px;
+      }
+
+      /* 响应式：平板/手机下改为单列 */
+      @media (max-width: 768px) {
+        .container {
+          flex-direction: column;
+          padding: 10px;
+        }
+        .left-column {
+          width: 100%;
+          border-right: none;
+          border-bottom: 1px solid var(--border-color);
+        }
+        .right-column {
+          padding-left: 0;
+          padding-top: 20px;
+        }
+        .nav-container {
+          justify-content: center;
+        }
+        .nav-card {
+          width: 160px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="left-column">
+        <div class="module title-module">
+          <h1>FocusBoard</h1>
+        </div>
+        <nav class="module nav-menu" aria-label="主菜单">
+          <a href="#home" class="nav-item active" title="返回主页" data-page="home">主页</a>
+          <a href="#about" class="nav-item" title="了解项目背景" data-page="about">关于我们</a>
+          <a href="#journey" class="nav-item" title="查看开发历程" data-page="journey">创作历程</a>
+          <a href="#notes" class="nav-item" title="访问个人笔记" data-page="notes">笔记</a>
+          <a href="#custom" class="nav-item" title="添加自定义网站" data-page="custom">自主添加网站地址</a>
+        </nav>
+        <div class="theme-toggle">
+          <button class="theme-toggle-btn" id="themeToggle">切换深色模式</button>
+        </div>
+      </div>
+
+      <div class="right-column">
+        <!-- 主页内容 -->
+        <div id="home" class="page-content active">
+          <div class="module">
+            <h2 class="section-title">SJTU 常用网站</h2>
+            <div class="nav-container">
+              <a
+                href="https://my.sjtu.edu.cn/ui/task"
+                class="nav-card"
+                target="_blank"
+                rel="noopener"
+                title="跳转至交我办"
+              >
+                <p class="title">交我办</p>
+                <p class="url">my.sjtu.edu.cn</p>
+              </a>
+              <a
+                href="https://oc.sjtu.edu.cn"
+                class="nav-card"
+                target="_blank"
+                rel="noopener"
+                title="跳转至 Canvas"
+              >
+                <p class="title">Canvas 控制面板</p>
+                <p class="url">oc.sjtu.edu.cn</p>
+              </a>
+              <a
+                href="https://www.educoder.net/classrooms/kn2w6h97/shixun_homework"
+                class="nav-card"
+                target="_blank"
+                rel="noopener"
+                title="头歌程设2025"
+              >
+                <p class="title">程设2025</p>
+                <p class="url">educoder.net</p>
+              </a>
+              <a
+                href="https://sjtu.aihaoke.net/student/course"
+                class="nav-card"
+                target="_blank"
+                rel="noopener"
+                title="AI学院学习平台"
+              >
+                <p class="title">AI学院</p>
+                <p class="url">sjtu.aihaoke.net</p>
+              </a>
+            </div>
+          </div>
+
+          <div class="module">
+            <h2 class="section-title">近期通知</h2>
+            <div class="notification-list">
+              <a
+                href="https://sjtu.aihaoke.net/student/course"
+                class="notification-item"
+                target="_blank"
+                rel="noopener"
+                title="高等数学作业详情"
+              >
+                <h3>高等数学Ⅰ · 王铭</h3>
+                <p class="title">第十周周五作业</p>
+                <span class="time">截止：2025-11-21 23:59</span>
+              </a>
+              <a
+                href="https://oc.sjtu.edu.cn"
+                class="notification-item"
+                target="_blank"
+                rel="noopener"
+                title="线性代数作业详情"
+              >
+                <h3>线性代数 · 马士召</h3>
+                <p class="title">Homework 8</p>
+                <span class="time">截止：2025-11-21 23:59</span>
+              </a>
+              <a
+                href="https://www.educoder.net/classrooms/kn2w6h97/shixun_homework"
+                class="notification-item"
+                target="_blank"
+                rel="noopener"
+                title="头歌实验作业"
+              >
+                <h3>头歌程设2025 · 任庆生</h3>
+                <p class="title">20251119test</p>
+                <span class="time">截止：2025-11-21 23:59</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 关于我们内容 -->
+        <div id="about" class="page-content">
+          <div class="module">
+            <h2 class="section-title">关于我们</h2>
+            <p>我们是上海交通大学的一群2025级学生，致力于解决让许多同学苦恼已久的专注力问题。我们坚信，人类的意志始终能被自己掌握。</p>
+          </div>
+        </div>
+
+        <!-- 创作历程内容 -->
+        <div id="journey" class="page-content">
+          <div class="module">
+            <h2 class="section-title">创作历程</h2>
+            <p>在一次工程学导论的课程上，开发出一块协助同学们摆脱"手机上瘾"的水墨屏成为了我们小组的共识。我们把它命名为FocusBoard，意为"专注的冲浪"。->2025年10月17日，项目正式启动。</p>
+            <p>项目刚启动就遇到了难题：我们只是一群什么都还不会的学生，面对如此复杂的目标，我们真的能实现吗？不过陈昕老师的话语让我们坚定了信心："不管能不能成功，只要尝试了便是好的。"于是，我们开始了一次又一次地小组讨论，提出了一个又一个的方案又一一否定，最后确定了我们的具体任务、时间规划和小组分工等等。（先写到这里）</p>
+          </div>
+        </div>
+
+        <!-- 笔记内容 -->
+        <div id="notes" class="page-content">
+          <div class="module">
+            <h2 class="section-title">笔记</h2>
+            <div class="notes-container">
+              <div class="note-form">
+                <textarea class="note-input" placeholder="请输入您的想法..."></textarea>
+                <div class="note-buttons">
+                  <button class="add-note-btn">添加笔记</button>
+                  <button class="export-notes-btn">导出笔记</button>
+                </div>
+              </div>
+              <ul class="notes-list" id="notesList">
+                <!-- 笔记将通过JavaScript动态添加 -->
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 自主添加网站地址内容 -->
+        <div id="custom" class="page-content">
+          <div class="module">
+            <h2 class="section-title">自主添加网站地址</h2>
+            <p>此功能正在努力开发中……</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        // 导航菜单点击事件
+        const navItems = document.querySelectorAll('.nav-item');
+        const pageContents = document.querySelectorAll('.page-content');
+        
+        // 为每个导航项添加点击事件
+        navItems.forEach(item => {
+          item.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const targetPage = this.getAttribute('data-page');
+            
+            // 移除所有激活状态
+            navItems.forEach(nav => nav.classList.remove('active'));
+            pageContents.forEach(page => page.classList.remove('active'));
+            
+            // 添加当前激活状态
+            this.classList.add('active');
+            document.getElementById(targetPage).classList.add('active');
+          });
+        });
+        
+        // 深色模式切换功能
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const body = document.body;
+        
+        // 检查本地存储中的主题设置
+        const currentTheme = localStorage.getItem('theme');
+        if (currentTheme === 'dark') {
+          body.classList.add('dark-mode');
+          themeToggleBtn.textContent = '切换浅色模式';
+        }
+        
+        themeToggleBtn.addEventListener('click', function() {
+          if (body.classList.contains('dark-mode')) {
+            body.classList.remove('dark-mode');
+            themeToggleBtn.textContent = '切换深色模式';
+            localStorage.setItem('theme', 'light');
+          } else {
+            body.classList.add('dark-mode');
+            themeToggleBtn.textContent = '切换浅色模式';
+            localStorage.setItem('theme', 'dark');
+          }
+        });
+        
+        // 笔记功能
+        const addNoteBtn = document.querySelector('.add-note-btn');
+        const exportNotesBtn = document.querySelector('.export-notes-btn');
+        const noteInput = document.querySelector('.note-input');
+        const notesList = document.getElementById('notesList');
+        
+        // 从localStorage加载笔记
+        function loadNotes() {
+          const savedNotes = JSON.parse(localStorage.getItem('focusBoardNotes')) || [];
+          savedNotes.forEach(note => {
+            addNoteToList(note.id, note.text, note.time);
+          });
+        }
+        
+        // 添加笔记到列表
+        function addNoteToList(id, text, time) {
+          if (!text.trim()) return;
+          
+          const noteItem = document.createElement('li');
+          noteItem.className = 'note-item';
+          noteItem.dataset.id = id;
+          noteItem.innerHTML = `
+            <p>${text}</p>
+            <button class="delete-note-btn">删除</button>
+            <div class="note-time">${time}</div>
+          `;
+          
+          // 添加删除事件
+          const deleteBtn = noteItem.querySelector('.delete-note-btn');
+          deleteBtn.addEventListener('click', function() {
+            deleteNote(id);
+            noteItem.remove();
+          });
+          
+          notesList.prepend(noteItem);
+        }
+        
+        // 保存笔记到localStorage
+        function saveNote(text) {
+          const savedNotes = JSON.parse(localStorage.getItem('focusBoardNotes')) || [];
+          const newNote = {
+            id: Date.now().toString(),
+            text: text,
+            time: new Date().toLocaleString('zh-CN')
+          };
+          savedNotes.unshift(newNote);
+          localStorage.setItem('focusBoardNotes', JSON.stringify(savedNotes));
+          return newNote;
+        }
+        
+        // 删除笔记
+        function deleteNote(id) {
+          let savedNotes = JSON.parse(localStorage.getItem('focusBoardNotes')) || [];
+          savedNotes = savedNotes.filter(note => note.id !== id);
+          localStorage.setItem('focusBoardNotes', JSON.stringify(savedNotes));
+        }
+        
+        // 导出笔记为文本
+        function exportNotes() {
+          const savedNotes = JSON.parse(localStorage.getItem('focusBoardNotes')) || [];
+          if (savedNotes.length === 0) {
+            alert('没有笔记可以导出！');
+            return;
+          }
+          
+          let content = 'FocusBoard 笔记导出\n\n';
+          savedNotes.forEach((note, index) => {
+            content += `${index + 1}. ${note.text}\n   时间: ${note.time}\n\n`;
+          });
+          
+          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `FocusBoard笔记_${new Date().toISOString().slice(0, 10)}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+        
+        // 添加笔记按钮事件
+        addNoteBtn.addEventListener('click', function() {
+          const noteText = noteInput.value.trim();
+          if (noteText) {
+            const noteData = saveNote(noteText);
+            addNoteToList(noteData.id, noteData.text, noteData.time);
+            noteInput.value = '';
+          }
+        });
+        
+        // 回车键添加笔记
+        noteInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter' && e.ctrlKey) {
+            addNoteBtn.click();
+          }
+        });
+        
+        // 导出笔记按钮事件
+        exportNotesBtn.addEventListener('click', exportNotes);
+        
+        // 初始化加载笔记
+        loadNotes();
+      });
+    </script>
+  </body>
